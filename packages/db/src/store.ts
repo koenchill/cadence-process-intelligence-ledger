@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import type { CalendarPolicy, NormalizedEvent } from "@cadence/domain";
 import { chunkEvents, datasetDigest, EventTooLargeError, readChunk } from "./chunks.ts";
+import { markCommitmentsSourceDeleted } from "./commitments.ts";
 import { LIMITS, type StoreLimits } from "./limits.ts";
 import { SCHEMA_SQL } from "./schema.ts";
 
@@ -195,6 +196,7 @@ export function createStore(db: DatabaseSync, limits: StoreLimits = LIMITS) {
           actor: actorId,
         };
         insertTombstone.run(tombstone.datasetId, tombstone.ownerId, tombstone.digest, tombstone.deletedAt, tombstone.actor);
+        markCommitmentsSourceDeleted(db, ownerId, datasetId);
         deleteChunks.run(datasetId);
         deleteDataset.run(datasetId, ownerId);
         releaseQuota.run(ownerId);
