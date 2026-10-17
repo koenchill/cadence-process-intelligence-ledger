@@ -1,0 +1,186 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Cadence process intelligence",
+    "version": "1.0.0",
+    "description": "No HTTP server is connected. This document is the contract. A removed field stays available for one engine version. No server sends a Deprecation header. Responses carry X-Request-Id when a server exists. List results use a cursor. The spec does not set a page size."
+  },
+  "servers": [],
+  "x-cadence-served": false,
+  "x-cadence-quotas": {
+    "maxUploadBytes": 2097152,
+    "maxEvents": 5000,
+    "maxActivities": 35,
+    "maxDatasetsPerOwner": 30
+  },
+  "paths": {
+    "/v1/ingestion-runs": {
+      "post": {
+        "operationId": "createIngestionRun",
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "responses": {
+          "202": { "description": "Accepted. The body carries the job id." },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/v1/jobs/{id}": {
+      "get": {
+        "operationId": "getJob",
+        "parameters": [{ "$ref": "#/components/parameters/Id" }],
+        "responses": {
+          "200": { "description": "Tenant-scoped progress, rejection counts, and retry status." },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/v1/processes/{id}/analyses": {
+      "get": {
+        "operationId": "listAnalyses",
+        "parameters": [
+          { "$ref": "#/components/parameters/Id" },
+          { "$ref": "#/components/parameters/Cursor" }
+        ],
+        "responses": {
+          "200": { "description": "A cursor page of versioned analyses. No page size is set." },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/v1/scenarios/{id}/reviews": {
+      "post": {
+        "operationId": "decideReview",
+        "parameters": [
+          { "$ref": "#/components/parameters/Id" },
+          { "$ref": "#/components/parameters/IfMatch" }
+        ],
+        "responses": {
+          "201": { "description": "One final review." },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "412": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/v1/scenarios/{id}/actions": {
+      "post": {
+        "operationId": "submitAction",
+        "parameters": [
+          { "$ref": "#/components/parameters/Id" },
+          { "$ref": "#/components/parameters/IdempotencyKey" }
+        ],
+        "responses": {
+          "202": { "description": "Accepted action intent." },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/v1/scenarios/{id}/realizations": {
+      "post": {
+        "operationId": "recordRealization",
+        "parameters": [{ "$ref": "#/components/parameters/Id" }],
+        "responses": {
+          "201": { "description": "Append-only realization." },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/v1/evidence/{id}": {
+      "get": {
+        "operationId": "getEvidence",
+        "parameters": [{ "$ref": "#/components/parameters/Id" }],
+        "responses": {
+          "200": { "description": "Manifest or a short-lived download reference. Raw events are not in the body." },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/v1/attestations/{id}": {
+      "get": {
+        "operationId": "getAttestation",
+        "parameters": [{ "$ref": "#/components/parameters/Id" }],
+        "responses": {
+          "200": { "description": "Latest verifier result." },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/v1/datasets/{id}": {
+      "delete": {
+        "operationId": "deleteDataset",
+        "parameters": [{ "$ref": "#/components/parameters/Id" }],
+        "responses": {
+          "204": { "description": "Tombstone. No body." },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "Id": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string" }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string" }
+      },
+      "IfMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string" }
+      },
+      "Cursor": {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "string" }
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "Structured error. Event content is not a field.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "requestId"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "conflict",
+              "payload_too_large",
+              "invalid",
+              "not_found",
+              "self_review",
+              "already_decided",
+              "stale",
+              "missing_role",
+              "legal_hold",
+              "window_overlap"
+            ]
+          },
+          "requestId": { "type": "string" }
+        }
+      }
+    }
+  }
+}
