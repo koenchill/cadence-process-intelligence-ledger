@@ -1,0 +1,45 @@
+export const SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS datasets (
+  id TEXT PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  source TEXT,
+  window_start TEXT NOT NULL,
+  window_end TEXT NOT NULL,
+  calendar_json TEXT NOT NULL,
+  digest TEXT NOT NULL,
+  engine_version TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS datasets_owner_idx ON datasets (owner_id);
+
+CREATE TABLE IF NOT EXISTS event_chunks (
+  dataset_id TEXT NOT NULL REFERENCES datasets (id),
+  sequence INTEGER NOT NULL,
+  events_json TEXT NOT NULL,
+  PRIMARY KEY (dataset_id, sequence)
+);
+
+CREATE TABLE IF NOT EXISTS quota_counters (
+  owner_id TEXT NOT NULL,
+  resource_type TEXT NOT NULL,
+  count INTEGER NOT NULL CHECK (count >= 0),
+  PRIMARY KEY (owner_id, resource_type)
+);
+
+CREATE TABLE IF NOT EXISTS tombstones (
+  dataset_id TEXT PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  digest TEXT NOT NULL,
+  deleted_at TEXT NOT NULL,
+  actor TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS audit (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  actor TEXT NOT NULL,
+  action TEXT NOT NULL,
+  reference TEXT NOT NULL,
+  at TEXT NOT NULL
+);
+`;
