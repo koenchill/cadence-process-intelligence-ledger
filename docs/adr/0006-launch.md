@@ -14,4 +14,6 @@ Cost figures are estimates, not an invoice. A tenant alert fires when storage, C
 
 The audit export keeps actor, tenant, action, object, result, time, and correlation id. Event content is not an audit field. Each named alert has an owner. An alert does not block access to a completed analysis. A legal hold refuses deletion.
 
+Telemetry records named counts and durations: import rejections, event counts, analysis duration, query latency, review conflicts, commitment creation, wallet errors, verifier outcomes, candidate confirmation rate, and realization error. No metric collector is connected. Record content is not a metric label.
+
 Written acceptance is this record. It does not certify the product.
