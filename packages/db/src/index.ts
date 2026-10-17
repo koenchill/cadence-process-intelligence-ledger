@@ -1,3 +1,5 @@
+export { recordAttestationCheck, listAttestationChecks } from "./attestations.ts";
+export type { AttestationCheck } from "./attestations.ts";
 export { createCommitment, getCommitment } from "./commitments.ts";
 export type { CreateCommitmentInput, CreateCommitmentResult, StoredCommitment } from "./commitments.ts";
 export { chunkEvents, datasetDigest, encodeEvent, EventTooLargeError, readChunk } from "./chunks.ts";
