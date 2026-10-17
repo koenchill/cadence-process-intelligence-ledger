@@ -64,12 +64,26 @@ type DatasetRow = {
 };
 
 export function openDatabase(path: string): DatabaseSync {
-  const db = new DatabaseSync(path);
-  db.exec("PRAGMA foreign_keys = ON");
-  db.exec("PRAGMA journal_mode = WAL");
+  const db = new DatabaseSync(path, { timeout: 5_000 });
   db.exec("PRAGMA busy_timeout = 5000");
-  db.exec(SCHEMA_SQL);
+  db.exec("PRAGMA foreign_keys = ON");
+  execWhenReady(db, "PRAGMA journal_mode = WAL");
+  execWhenReady(db, SCHEMA_SQL);
   return db;
+}
+
+function execWhenReady(db: DatabaseSync, sql: string): void {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    try {
+      db.exec(sql);
+      return;
+    } catch (error) {
+      const code = typeof error === "object" && error !== null && "errcode" in error ? Number(error.errcode) : 0;
+      const busy = code === 5 || code === 261;
+      if (!busy || attempt === 19) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+    }
+  }
 }
 
 export function createStore(db: DatabaseSync, limits: StoreLimits = LIMITS) {
