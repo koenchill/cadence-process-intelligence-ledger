@@ -19,6 +19,7 @@ function event(activity: string, caseId = "case"): NormalizedEvent {
 
 function input(overrides: Partial<CreateDatasetInput> = {}): CreateDatasetInput {
   return {
+    tenantId: "tenant-a",
     ownerId: "owner-a",
     actorId: "owner-a",
     name: "Vendor approval",
@@ -52,9 +53,10 @@ test("a dataset round-trips events without exposing chunks", () => {
   const created = store.create(input());
   assert.equal(created.ok, true);
   if (!created.ok) return;
-  const loaded = store.get("owner-a", created.dataset.id);
+  const loaded = store.get("tenant-a", "owner-a", created.dataset.id);
   assert.deepEqual(loaded?.events, input().events);
-  assert.equal(store.get("owner-b", created.dataset.id), null);
+  assert.equal(store.get("tenant-b", "owner-a", created.dataset.id), null);
+  assert.equal(store.get("tenant-a", "owner-b", created.dataset.id), null);
   assert.ok(store.chunkCount(created.dataset.id) >= 1);
   db.close();
 });
@@ -82,14 +84,14 @@ test("the dataset quota is conditional and a delete leaves a tombstone", () => {
   assert.equal(third.ok, false);
   if (!third.ok) assert.equal(third.reason, "quota_exceeded");
   if (!first.ok) return;
-  assert.equal(store.delete("owner-b", first.dataset.id, "owner-b", "2026-02-01T00:00:00.000Z").ok, false);
-  assert.ok(store.get("owner-a", first.dataset.id));
-  const removed = store.delete("owner-a", first.dataset.id, "owner-a", "2026-02-01T00:00:00.000Z");
+  assert.equal(store.delete("tenant-a", "owner-b", first.dataset.id, "owner-b", "2026-02-01T00:00:00.000Z").ok, false);
+  assert.ok(store.get("tenant-a", "owner-a", first.dataset.id));
+  const removed = store.delete("tenant-a", "owner-a", first.dataset.id, "owner-a", "2026-02-01T00:00:00.000Z");
   assert.equal(removed.ok, true);
   if (!removed.ok) return;
   assert.equal(removed.tombstone.digest, first.dataset.digest);
   assert.equal(removed.tombstone.actor, "owner-a");
-  assert.equal(store.get("owner-a", first.dataset.id), null);
+  assert.equal(store.get("tenant-a", "owner-a", first.dataset.id), null);
   assert.equal(store.chunkCount(first.dataset.id), 0);
   const replacement = store.create(input({ name: "after-delete" }));
   assert.equal(replacement.ok, true);

@@ -12,6 +12,7 @@ import {
 } from "@cadence/evidence";
 
 export type CreateCommitmentInput = {
+  tenantId: string;
   ownerId: string;
   actorId: string;
   scenarioId: string;
@@ -68,15 +69,15 @@ export function createCommitment(db: DatabaseSync, input: CreateCommitmentInput)
   db.exec("BEGIN IMMEDIATE");
   try {
     const dataset = db
-      .prepare(`SELECT digest, engine_version, calendar_json FROM datasets WHERE id = ? AND owner_id = ?`)
-      .get(input.datasetId, input.ownerId) as DatasetIdentity | undefined;
+      .prepare(`SELECT digest, engine_version, calendar_json FROM datasets WHERE id = ? AND tenant_id = ? AND owner_id = ?`)
+      .get(input.datasetId, input.tenantId, input.ownerId) as DatasetIdentity | undefined;
     if (!dataset) {
       db.exec("ROLLBACK");
       return { ok: false, reason: "dataset_not_found" };
     }
     const existing = db
-      .prepare(`SELECT id FROM commitments WHERE owner_id = ? AND scenario_id = ?`)
-      .get(input.ownerId, input.scenarioId);
+      .prepare(`SELECT id FROM commitments WHERE tenant_id = ? AND owner_id = ? AND scenario_id = ?`)
+      .get(input.tenantId, input.ownerId, input.scenarioId);
     if (existing) {
       db.exec("ROLLBACK");
       return { ok: false, reason: "already_committed" };
@@ -95,10 +96,11 @@ export function createCommitment(db: DatabaseSync, input: CreateCommitmentInput)
     const id = randomUUID();
     db.prepare(
       `INSERT INTO commitments (
-        id, owner_id, scenario_id, dataset_id, canonical_json, digest, salt_iv, salt_ciphertext, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        id, tenant_id, owner_id, scenario_id, dataset_id, canonical_json, digest, salt_iv, salt_ciphertext, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       id,
+      input.tenantId,
       input.ownerId,
       input.scenarioId,
       input.datasetId,
@@ -108,13 +110,14 @@ export function createCommitment(db: DatabaseSync, input: CreateCommitmentInput)
       encrypted.ciphertextHex,
       input.createdAt,
     );
-    db.prepare(`INSERT INTO audit (actor, action, reference, at) VALUES (?, 'commitment.create', ?, ?)`).run(
+    db.prepare(`INSERT INTO audit (tenant_id, actor, action, reference, at) VALUES (?, ?, 'commitment.create', ?, ?)`).run(
+      input.tenantId,
       input.actorId,
       id,
       input.createdAt,
     );
     db.exec("COMMIT");
-    const stored = getCommitment(db, input.ownerId, input.scenarioId, input.key);
+    const stored = getCommitment(db, input.tenantId, input.ownerId, input.scenarioId, input.key);
     if (!stored) throw new Error("commitment missing after insert");
     if (digestCanonical(stored.canonical) !== stored.digest) throw new Error("stored digest does not match canonical bytes");
     return { ok: true, commitment: stored };
@@ -125,13 +128,19 @@ export function createCommitment(db: DatabaseSync, input: CreateCommitmentInput)
   }
 }
 
-export function getCommitment(db: DatabaseSync, ownerId: string, scenarioId: string, key: Buffer): StoredCommitment | null {
+export function getCommitment(
+  db: DatabaseSync,
+  tenantId: string,
+  ownerId: string,
+  scenarioId: string,
+  key: Buffer,
+): StoredCommitment | null {
   const row = db
     .prepare(
       `SELECT id, scenario_id, dataset_id, canonical_json, digest, salt_iv, salt_ciphertext, created_at, source_deleted
-       FROM commitments WHERE owner_id = ? AND scenario_id = ?`,
+       FROM commitments WHERE tenant_id = ? AND owner_id = ? AND scenario_id = ?`,
     )
-    .get(ownerId, scenarioId) as CommitmentRow | undefined;
+    .get(tenantId, ownerId, scenarioId) as CommitmentRow | undefined;
   if (!row) return null;
   const salt = decryptSalt(
     { algorithm: "aes-256-gcm", ivHex: row.salt_iv, ciphertextHex: row.salt_ciphertext },
@@ -150,8 +159,12 @@ export function getCommitment(db: DatabaseSync, ownerId: string, scenarioId: str
   };
 }
 
-export function markCommitmentsSourceDeleted(db: DatabaseSync, ownerId: string, datasetId: string): void {
-  db.prepare(`UPDATE commitments SET source_deleted = 1 WHERE owner_id = ? AND dataset_id = ?`).run(ownerId, datasetId);
+export function markCommitmentsSourceDeleted(db: DatabaseSync, tenantId: string, ownerId: string, datasetId: string): void {
+  db.prepare(`UPDATE commitments SET source_deleted = 1 WHERE tenant_id = ? AND owner_id = ? AND dataset_id = ?`).run(
+    tenantId,
+    ownerId,
+    datasetId,
+  );
 }
 
 function rollbackQuietly(db: DatabaseSync): void {
@@ -163,5 +176,6 @@ function rollbackQuietly(db: DatabaseSync): void {
 }
 
 function isUniqueConstraint(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "errcode" in error && Number(error.errcode) === 19;
+  if (typeof error !== "object" || error === null || !("errcode" in error)) return false;
+  return (Number(error.errcode) & 0xff) === 19;
 }
