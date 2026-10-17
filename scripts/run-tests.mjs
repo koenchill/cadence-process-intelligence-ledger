@@ -1,17 +1,18 @@
 import { spawnSync } from "node:child_process";
-import { readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 function walk(dir, files = []) {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
+    if (name === "node_modules") continue;
     if (statSync(path).isDirectory()) walk(path, files);
     else if (name.endsWith(".test.ts")) files.push(path);
   }
   return files;
 }
 
-const files = walk("packages");
+const files = ["packages", "apps"].filter((dir) => existsSync(dir)).flatMap((dir) => walk(dir));
 if (files.length === 0) {
   console.error("no test files found");
   process.exit(1);
