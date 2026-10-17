@@ -68,4 +68,40 @@ CREATE TABLE IF NOT EXISTS attestation_checks (
   reason TEXT NOT NULL,
   checked_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS baseline_signoffs (
+  owner_id TEXT NOT NULL,
+  dataset_id TEXT NOT NULL,
+  engine_version TEXT NOT NULL,
+  censoring_policy TEXT NOT NULL,
+  calendar_json TEXT NOT NULL,
+  signed_at TEXT NOT NULL,
+  PRIMARY KEY (owner_id, dataset_id)
+);
+
+CREATE TABLE IF NOT EXISTS candidate_findings (
+  owner_id TEXT NOT NULL,
+  dataset_id TEXT NOT NULL,
+  activity TEXT NOT NULL,
+  finding TEXT NOT NULL CHECK (finding IN ('confirmed_constraint', 'policy_wait', 'data_artifact', 'other')),
+  recorded_at TEXT NOT NULL,
+  PRIMARY KEY (owner_id, dataset_id, activity)
+);
+
+CREATE TABLE IF NOT EXISTS expected_repeats (
+  owner_id TEXT NOT NULL,
+  dataset_id TEXT NOT NULL,
+  activity TEXT NOT NULL,
+  recorded_at TEXT NOT NULL,
+  PRIMARY KEY (owner_id, dataset_id, activity)
+);
+
+CREATE TABLE IF NOT EXISTS error_band_agreements (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner_id TEXT NOT NULL,
+  median_ms INTEGER NOT NULL CHECK (median_ms >= 0),
+  p95_ms INTEGER NOT NULL CHECK (p95_ms >= 0),
+  sla_fraction REAL NOT NULL CHECK (sla_fraction >= 0 AND sla_fraction <= 1),
+  agreed_at TEXT NOT NULL
+);
 `;
