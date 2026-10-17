@@ -15,6 +15,7 @@ export const RLS_TABLES = [
   "memberships",
   "sessions",
   "analyses",
+  "realizations",
 ] as const;
 
 const POLICY = RLS_TABLES.map(

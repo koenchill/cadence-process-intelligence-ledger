@@ -43,6 +43,36 @@ CREATE TABLE IF NOT EXISTS analyses (
 );`,
 };
 
+export const REALIZATION_EXPAND: Migration = {
+  id: "realizations.expand",
+  phase: "expand",
+  requires: [],
+  sql: `
+CREATE TABLE IF NOT EXISTS realizations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id TEXT NOT NULL,
+  owner_id TEXT NOT NULL,
+  scenario_id TEXT NOT NULL,
+  dataset_id TEXT NOT NULL,
+  engine_version TEXT NOT NULL,
+  window_start TEXT NOT NULL,
+  window_end TEXT NOT NULL,
+  predicted_median_ms INTEGER,
+  predicted_p95_ms INTEGER,
+  predicted_sla REAL,
+  actual_median_ms INTEGER,
+  actual_p95_ms INTEGER,
+  actual_sla REAL,
+  error_median_ms INTEGER,
+  error_p95_ms INTEGER,
+  error_sla REAL,
+  within_band INTEGER NOT NULL CHECK (within_band IN (0, 1)),
+  cash REAL CHECK (cash IS NULL),
+  fte REAL CHECK (fte IS NULL),
+  recorded_at TEXT NOT NULL
+);`,
+};
+
 export function applyMigration(db: DatabaseSync, migration: Migration, atMs: number): void {
   db.exec(LEDGER);
   const applied = appliedIds(db);

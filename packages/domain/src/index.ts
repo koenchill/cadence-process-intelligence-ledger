@@ -27,7 +27,9 @@ export type {
   ReworkReport,
   VariantCount,
 } from "./overview.ts";
-export { buildScenario } from "./scenario.ts";
+export { buildRealizationReport, baselineHolds, DEFERRED_ANALYSIS, UNSET_FINANCE, ObservationWindowError } from "./realization.ts";
+export type { ObservationWindow, RealizationReport } from "./realization.ts";
+export { buildScenario, cycleDistribution } from "./scenario.ts";
 export type { DistributionSummary, ModeledCase, ScenarioParameters, ScenarioResult } from "./scenario.ts";
 export { addCivilDays, parseInstant, zonedCivilToUtc, zonedParts } from "./time.ts";
 export { ENGINE_VERSION, REJECTION_REASONS } from "./types.ts";

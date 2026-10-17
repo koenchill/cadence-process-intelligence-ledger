@@ -105,6 +105,17 @@ export function buildScenario(
   };
 }
 
+/** Closed-case median, p95, and SLA attainment. The same summary the scenario uses for its modeled distribution. */
+export function cycleDistribution(
+  events: readonly NormalizedEvent[],
+  calendar: CalendarPolicy,
+  slaMs: number,
+): DistributionSummary {
+  assertCalendar(calendar);
+  if (slaMs < 0) throw new RangeError("slaMs must be zero or greater");
+  return summarize(closedCaseTimings(events, calendar).map((item) => item.cycleMs), slaMs);
+}
+
 function runScenario(timings: readonly ClosedCaseTiming[], parameters: ScenarioParameters, seed: string): Run {
   const cases = timings.map((timing) => modelCase(timing, parameters, seed));
   const baselineMedian = percentile(sorted(cases.map((item) => item.cycleMs)), 0.5);
