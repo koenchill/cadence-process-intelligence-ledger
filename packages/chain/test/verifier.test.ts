@@ -30,6 +30,7 @@ test("verifier rejects a chain, contract, code, digest, or confirmation mismatch
     confirmations: 1,
     commitmentId: ID,
     digest: DIGEST,
+    tenantOptedIn: true,
   };
   assert.equal((await verifyAttestation(fakeReader(), { ...request, chainId: 1 })).reason, "wrong_chain");
   assert.equal((await verifyAttestation(fakeReader(), { ...request, allowlist: [] })).reason, "unlisted_contract");
@@ -45,9 +46,37 @@ test("verifier rejects a chain, contract, code, digest, or confirmation mismatch
   assert.equal((await verifyAttestation(fakeReader({ approved: false }), request)).reason, "rejected");
   assert.equal((await verifyAttestation(fakeReader({ logs: false }), request)).reason, "missing_registration");
   assert.equal((await verifyAttestation(fakeReader(), request)).reason, "verified");
+  let reads = 0;
+  const closed: ChainReader = {
+    async getChainId() {
+      reads += 1;
+      return 31337;
+    },
+    async getBlockNumber() {
+      reads += 1;
+      return 10;
+    },
+    async getCode() {
+      reads += 1;
+      return CODE;
+    },
+    async getLogs() {
+      reads += 1;
+      return [];
+    },
+  };
+  assert.equal((await verifyAttestation(closed, { ...request, tenantOptedIn: false })).reason, "not_opted_in");
+  assert.equal(reads, 0);
+  assert.equal((await verifyAttestation(fakeReader({ replay: true }), request)).reason, "replayed_receipt");
+  assert.equal(
+    (await verifyAttestation(fakeReader({ sameReceipt: true }), request)).reason,
+    "replayed_receipt",
+  );
+  assert.equal((await verifyAttestation(fakeReader(), { ...request, revokedSigners: [REVIEWER] })).reason, "revoked_signer");
 });
 
-function fakeReader(options: { approved?: boolean; logs?: boolean } = {}): ChainReader {
+function fakeReader(options: { approved?: boolean; logs?: boolean; replay?: boolean; sameReceipt?: boolean } = {}): ChainReader {
+  const receipt = "0x4444444444444444444444444444444444444444444444444444444444444444" as Hex;
   return {
     async getChainId() {
       return 31337;
@@ -61,21 +90,21 @@ function fakeReader(options: { approved?: boolean; logs?: boolean } = {}): Chain
     async getLogs(filter) {
       if (options.logs === false) return [];
       if (filter.topic0 === registeredTopic) {
-        return [entry(filter.topic0, encodeAbiParameters([{ type: "bytes32" }, { type: "address" }], [DIGEST, PROPOSER]), 8)];
+        return [entry(filter.topic0, encodeAbiParameters([{ type: "bytes32" }, { type: "address" }], [DIGEST, PROPOSER]), 8, options.sameReceipt ? receipt : undefined)];
       }
-      return [
-        entry(
-          filter.topic0,
-          encodeAbiParameters([{ type: "bool" }, { type: "address" }], [options.approved !== false, REVIEWER]),
-          9,
-        ),
-      ];
+      const decision = entry(
+        filter.topic0,
+        encodeAbiParameters([{ type: "bool" }, { type: "address" }], [options.approved !== false, REVIEWER]),
+        9,
+        options.sameReceipt ? receipt : undefined,
+      );
+      return options.replay ? [decision, { ...decision, blockNumber: 10 }] : [decision];
     },
   };
 }
 
-function entry(topic0: Hex, data: Hex, blockNumber: number): ChainLog {
-  return { address: CONTRACT, topics: [topic0, ID], data, blockNumber };
+function entry(topic0: Hex, data: Hex, blockNumber: number, transactionHash?: Hex): ChainLog {
+  return { address: CONTRACT, topics: [topic0, ID], data, blockNumber, ...(transactionHash ? { transactionHash } : {}) };
 }
 
 void decidedTopic;

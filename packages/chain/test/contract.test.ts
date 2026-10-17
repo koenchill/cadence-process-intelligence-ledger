@@ -95,6 +95,7 @@ test("ProcessEvidence registers one digest and the verifier reads it back", asyn
       confirmations: 1,
       commitmentId: id,
       digest,
+      tenantOptedIn: true,
     };
     assert.equal((await verifyAttestation(reader, base)).reason, "missing_decision");
 
