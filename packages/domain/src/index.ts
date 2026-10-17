@@ -1,8 +1,13 @@
+export { ADOPTION_HASH, adoptionUnit, caseAdopted, PRIMARY_SEED, SENSITIVITY_SEED } from "./adoption.ts";
 export { buildBaseline, groupCases } from "./baseline.ts";
+export { closedCaseTimings } from "./critical-path.ts";
+export type { ActivityInterval, ClosedCaseTiming } from "./critical-path.ts";
 export { assertCalendar, elapsedMs, InvalidCalendarError } from "./calendar.ts";
 export { kaplanMeier } from "./kaplan-meier.ts";
 export type { SurvivalObservation, SurvivalPoint } from "./kaplan-meier.ts";
 export { median, percentile } from "./percentile.ts";
+export { buildScenario } from "./scenario.ts";
+export type { DistributionSummary, ModeledCase, ScenarioParameters, ScenarioResult } from "./scenario.ts";
 export { addCivilDays, parseInstant, zonedCivilToUtc, zonedParts } from "./time.ts";
 export { ENGINE_VERSION, REJECTION_REASONS } from "./types.ts";
 export type {
