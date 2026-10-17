@@ -1,3 +1,5 @@
+export { approveWalletBinding, proposeWalletBinding, rolesFromWallet, signerMigration, WALLET_BINDING, walletChallenge } from "./binding.ts";
+export type { WalletProposal } from "./binding.ts";
 export { contractAuditFindings } from "./audit.ts";
 export { compileProcessEvidence } from "./compile.ts";
 export type { CompiledContract } from "./compile.ts";
