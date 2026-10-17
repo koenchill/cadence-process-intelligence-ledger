@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DEPROVISION_DEADLINE_MS, SESSION_TTL_MS, membershipActive, sessionExpiryMs, sessionOpen } from "../src/session.ts";
 import { TokenError, TenantMismatchError, bindTenant, discoverIdentityProvider, verifyIdToken } from "../src/token.ts";
-import { allows, canReadTenantData, decideReview } from "../src/index.ts";
+import { allows, canReadTenantData, decideReview, DIAGNOSTIC_WINDOW_MS, openDiagnosticGrant } from "../src/index.ts";
 import { startLocalIdentityProvider } from "./local-idp.ts";
 
 test("a token is accepted only from the identity provider's published keys", async () => {
@@ -85,9 +85,17 @@ test("the role matrix refuses self-approval and unlogged tenant reads", () => {
   });
   assert.deepEqual(decideReview({ roles: ["reviewer"], preparer: "analyst-1", reviewer: "reviewer-1" }), { allowed: true });
   assert.equal(canReadTenantData(["platform_operator"], null, 0), false);
-  assert.equal(canReadTenantData(["platform_operator"], { logged: false, expiresAtMs: 10 }, 0), false);
-  assert.equal(canReadTenantData(["platform_operator"], { logged: true, expiresAtMs: 10 }, 10), false);
-  assert.equal(canReadTenantData(["platform_operator"], { logged: true, expiresAtMs: 10 }, 9), true);
+  assert.equal(canReadTenantData(["platform_operator"], { logged: false, openedAtMs: 0, expiresAtMs: 10 }, 0), false);
+  assert.equal(canReadTenantData(["platform_operator"], { logged: true, openedAtMs: 0, expiresAtMs: 10 }, 10), false);
+  assert.equal(canReadTenantData(["platform_operator"], { logged: true, openedAtMs: 0, expiresAtMs: 10 }, 9), true);
+  const grant = openDiagnosticGrant(1_000);
+  assert.equal(grant.expiresAtMs - grant.openedAtMs, DIAGNOSTIC_WINDOW_MS);
+  assert.equal(canReadTenantData(["platform_operator"], grant, grant.expiresAtMs - 1), true);
+  assert.equal(canReadTenantData(["platform_operator"], grant, grant.expiresAtMs), false);
+  assert.equal(
+    canReadTenantData(["platform_operator"], { logged: true, openedAtMs: 0, expiresAtMs: DIAGNOSTIC_WINDOW_MS + 1 }, 0),
+    false,
+  );
 });
 
 test("a disable ends access immediately, inside the five-minute deadline", () => {

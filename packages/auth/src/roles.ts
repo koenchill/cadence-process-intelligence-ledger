@@ -1,3 +1,5 @@
+import { SESSION_TTL_MS } from "./session.ts";
+
 export const ROLES = [
   "analyst",
   "reviewer",
@@ -48,11 +50,22 @@ export function allows(roles: readonly Role[], action: Action): boolean {
 
 export type BreakGlassGrant = {
   logged: boolean;
+  openedAtMs: number;
   expiresAtMs: number;
 };
 
-/** A platform operator reads tenant data only with a logged grant that is still open. */
+/** Same bound as a server session. A longer grant does not open. */
+export const DIAGNOSTIC_WINDOW_MS = SESSION_TTL_MS;
+
+export function openDiagnosticGrant(nowMs: number): BreakGlassGrant {
+  if (!Number.isInteger(nowMs) || nowMs < 0) throw new TypeError("now must be a whole millisecond count");
+  return { logged: true, openedAtMs: nowMs, expiresAtMs: nowMs + DIAGNOSTIC_WINDOW_MS };
+}
+
+/** A platform operator reads tenant data only with a logged grant inside the diagnostic window. */
 export function canReadTenantData(roles: readonly Role[], grant: BreakGlassGrant | null, nowMs: number): boolean {
   if (!allows(roles, "break_glass") || grant === null || !grant.logged) return false;
-  return nowMs < grant.expiresAtMs;
+  if (!Number.isInteger(grant.openedAtMs) || !Number.isInteger(grant.expiresAtMs)) return false;
+  if (grant.expiresAtMs < grant.openedAtMs || grant.expiresAtMs - grant.openedAtMs > DIAGNOSTIC_WINDOW_MS) return false;
+  return nowMs >= grant.openedAtMs && nowMs < grant.expiresAtMs;
 }
