@@ -9,3 +9,5 @@ The drill that runs in CI is the weekly encrypted export:
 3. `packages/db/test/backup.test.ts` fails unless that duration is finite and under 60 seconds, and unless a dataset deleted after the export is still present in the restored file.
 
 Deleted data stays in encrypted backups until those backups age out. The import dialog must show that sentence.
+
+`packages/db/test/migration.test.ts` also compares the restored commitment, salt ciphertext, sign-off, and finding with the bytes from before the export. A later analysis row is not part of that comparison.

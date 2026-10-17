@@ -4,6 +4,7 @@ import type { CalendarPolicy, NormalizedEvent } from "@cadence/domain";
 import { chunkEvents, datasetDigest, EventTooLargeError, readChunk } from "./chunks.ts";
 import { markCommitmentsSourceDeleted } from "./commitments.ts";
 import { LIMITS, type StoreLimits } from "./limits.ts";
+import { ANALYSIS_EXPAND, applyMigration } from "./migrate.ts";
 import { SCHEMA_SQL } from "./schema.ts";
 
 export type CreateDatasetInput = {
@@ -74,6 +75,7 @@ export function openDatabase(path: string): DatabaseSync {
   db.exec("PRAGMA foreign_keys = ON");
   execWhenReady(db, "PRAGMA journal_mode = WAL");
   execWhenReady(db, SCHEMA_SQL);
+  applyMigration(db, ANALYSIS_EXPAND, 0);
   return db;
 }
 

@@ -7,6 +7,11 @@ export type { CreateCommitmentInput, CreateCommitmentResult, StoredCommitment } 
 export { chunkEvents, datasetDigest, encodeEvent, EventTooLargeError, readChunk } from "./chunks.ts";
 export { LIMITS } from "./limits.ts";
 export type { StoreLimits } from "./limits.ts";
+export { recordAnalysis } from "./analyses.ts";
+export { compareCanonical, POSTGRES_RLS_SQL, readCanonical, RLS_TABLES } from "./canonical.ts";
+export type { CanonicalRecord } from "./canonical.ts";
+export { ANALYSIS_EXPAND, applyMigration, appliedMigrations, codeRollback } from "./migrate.ts";
+export type { Migration, MigrationPhase, RollbackRecord } from "./migrate.ts";
 export { authorize, disableMember, grantRole, openSession } from "./access.ts";
 export type { SessionAccess } from "./access.ts";
 export { openDatabase, createStore } from "./store.ts";
