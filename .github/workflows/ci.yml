@@ -15,5 +15,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: node --experimental-strip-types scripts/audit-production.ts
+      - run: node --experimental-strip-types scripts/scan-secrets.ts
+      - run: npm sbom --sbom-format cyclonedx
       - run: npm run typecheck
       - run: npm test
