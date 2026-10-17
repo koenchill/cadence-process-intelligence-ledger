@@ -42,4 +42,19 @@ CREATE TABLE IF NOT EXISTS audit (
   reference TEXT NOT NULL,
   at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS commitments (
+  id TEXT PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  scenario_id TEXT NOT NULL,
+  dataset_id TEXT NOT NULL,
+  canonical_json TEXT NOT NULL,
+  digest TEXT NOT NULL,
+  salt_iv TEXT NOT NULL,
+  salt_ciphertext TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  source_deleted INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (owner_id, scenario_id)
+);
+CREATE INDEX IF NOT EXISTS commitments_dataset_idx ON commitments (owner_id, dataset_id);
 `;
