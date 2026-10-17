@@ -1,3 +1,5 @@
+export { CONNECTOR_BUDGET, createConnectorBudget } from "./budget.ts";
+export type { ConnectorBudgetDecision } from "./budget.ts";
 export { CIRCUIT, admitCall, closedCircuit, recordOutcome } from "./circuit.ts";
 export type { CircuitState, CircuitStatus } from "./circuit.ts";
 export { CASE_KEY_HASH, hashCaseKey } from "./case-key.ts";
