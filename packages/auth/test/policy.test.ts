@@ -1,38 +1,57 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DEPROVISION_DEADLINE_MS, SESSION_TTL_MS, membershipActive, sessionExpiryMs, sessionOpen } from "../src/session.ts";
-import { TokenError, TenantMismatchError, bindTenant, signTestToken, verifyTestToken } from "../src/token.ts";
+import { TokenError, TenantMismatchError, bindTenant, discoverIdentityProvider, verifyIdToken } from "../src/token.ts";
 import { allows, canReadTenantData, decideReview } from "../src/index.ts";
+import { startLocalIdentityProvider } from "./local-idp.ts";
 
-const secret = Buffer.alloc(32, 7);
+test("a token is accepted only from the identity provider's published keys", async () => {
+  const idp = await startLocalIdentityProvider();
+  try {
+    const provider = await discoverIdentityProvider({ issuer: idp.issuer, audience: idp.audience });
+    assert.equal(provider.jwksUri, `${idp.issuer}/jwks`);
+    const token = idp.sign({
+      issuer: idp.issuer,
+      audience: idp.audience,
+      expiresAtSec: 2_000,
+      subject: "analyst-1",
+      tenantId: "tenant-a",
+      nonce: "nonce-1",
+    });
+    const verified = await verifyIdToken(token, provider, 1_999);
+    assert.equal(verified.tenantId, "tenant-a");
+    assert.equal(verified.subject, "analyst-1");
+    await assert.rejects(
+      () => verifyIdToken(token, { ...provider, issuer: "https://other.example" }, 1_999),
+      TokenError,
+    );
+    await assert.rejects(() => verifyIdToken(token, provider, 2_000), TokenError);
+    const [header, payload, signature] = token.split(".");
+    if (signature === undefined) throw new Error("token missing signature");
+    const flipped = `${header}.${payload}.${signature.startsWith("A") ? "B" : "A"}${signature.slice(1)}`;
+    await assert.rejects(() => verifyIdToken(flipped, provider, 1_999), TokenError);
+  } finally {
+    await idp.close();
+  }
+});
 
-function claims(overrides: Partial<Parameters<typeof signTestToken>[0]> = {}) {
-  return {
+test("a shared-secret or unsigned token is rejected before keys are fetched", async () => {
+  let called = false;
+  const fetchImpl: typeof fetch = async () => {
+    called = true;
+    throw new Error("keys must not be fetched");
+  };
+  const provider = {
     issuer: "https://idp.example",
     audience: "cadence-pilot",
-    expiresAtSec: 2_000,
-    subject: "analyst-1",
-    tenantId: "tenant-a",
-    nonce: "nonce-1",
-    ...overrides,
+    jwksUri: "https://idp.example/jwks",
   };
-}
-
-test("a token is accepted only for the pinned issuer, audience, signature, and expiry", () => {
-  const token = signTestToken(claims(), secret);
-  const verified = verifyTestToken(token, secret, { issuer: "https://idp.example", audience: "cadence-pilot", nowSec: 1_999 });
-  assert.equal(verified.tenantId, "tenant-a");
-  assert.equal(verified.subject, "analyst-1");
-  assert.throws(() => verifyTestToken(token, secret, { issuer: "https://other.example", audience: "cadence-pilot", nowSec: 1_999 }), TokenError);
-  assert.throws(() => verifyTestToken(token, Buffer.alloc(32, 8), { issuer: "https://idp.example", audience: "cadence-pilot", nowSec: 1_999 }), TokenError);
-  assert.throws(() => verifyTestToken(token, secret, { issuer: "https://idp.example", audience: "cadence-pilot", nowSec: 2_000 }), TokenError);
-  const [header, payload, signature] = token.split(".");
-  const noneHeader = Buffer.from(JSON.stringify({ alg: "none", typ: "JWT" })).toString("base64url");
-  assert.notEqual(noneHeader, header);
-  assert.throws(
-    () => verifyTestToken(`${noneHeader}.${payload}.${signature}`, secret, { issuer: "https://idp.example", audience: "cadence-pilot", nowSec: 1_999 }),
-    TokenError,
-  );
+  const payload = Buffer.from("{}").toString("base64url");
+  for (const alg of ["HS256", "none"]) {
+    const header = Buffer.from(JSON.stringify({ alg, kid: "local" })).toString("base64url");
+    await assert.rejects(() => verifyIdToken(`${header}.${payload}.sig`, provider, 0, fetchImpl), TokenError);
+  }
+  assert.equal(called, false);
 });
 
 test("a request tenant cannot replace the session tenant", () => {

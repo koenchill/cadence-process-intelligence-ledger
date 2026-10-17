@@ -5,13 +5,15 @@ import {
   membershipActive,
   sessionExpiryMs,
   sessionOpen,
-  verifyTestToken,
+  TokenError,
+  verifyIdToken,
+  type IdentityProvider,
   type Role,
 } from "@cadence/auth";
 
 export type SessionAccess =
   | { ok: true; sessionId: string; tenantId: string; subject: string; roles: Role[] }
-  | { ok: false; reason: "unknown" | "expired" | "disabled" | "not_a_member" | "replayed" };
+  | { ok: false; reason: "unknown" | "expired" | "disabled" | "not_a_member" | "replayed" | "rejected" };
 
 export function grantRole(db: DatabaseSync, tenantId: string, subject: string, role: Role): void {
   requireMember(tenantId, subject);
@@ -30,21 +32,24 @@ export function disableMember(db: DatabaseSync, tenantId: string, subject: strin
   if (updated.changes < 1) throw new Error("no active membership to disable");
 }
 
-export function openSession(
+export async function openSession(
   db: DatabaseSync,
   token: string,
-  secret: Buffer,
-  expected: { issuer: string; audience: string; nowMs: number },
-): SessionAccess {
-  const claims = verifyTestToken(token, secret, {
-    issuer: expected.issuer,
-    audience: expected.audience,
-    nowSec: Math.floor(expected.nowMs / 1000),
-  });
-  const roles = activeRoles(db, claims.tenantId, claims.subject, expected.nowMs);
+  provider: IdentityProvider,
+  nowMs: number,
+  fetchImpl: typeof fetch = fetch,
+): Promise<SessionAccess> {
+  let claims;
+  try {
+    claims = await verifyIdToken(token, provider, Math.floor(nowMs / 1000), fetchImpl);
+  } catch (error) {
+    if (error instanceof TokenError) return { ok: false, reason: "rejected" };
+    throw error;
+  }
+  const roles = activeRoles(db, claims.tenantId, claims.subject, nowMs);
   if (roles === null) return { ok: false, reason: "disabled" };
   if (roles.length === 0) return { ok: false, reason: "not_a_member" };
-  const expiresAtMs = sessionExpiryMs(expected.nowMs, claims.expiresAtSec);
+  const expiresAtMs = sessionExpiryMs(nowMs, claims.expiresAtSec);
   const sessionId = randomUUID();
   try {
     db.prepare(`INSERT INTO sessions (id, tenant_id, subject, nonce, expires_at_ms) VALUES (?, ?, ?, ?, ?)`).run(

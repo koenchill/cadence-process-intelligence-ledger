@@ -3,5 +3,5 @@ export type { ReviewDecision, ReviewDenial } from "./review.ts";
 export { ACTIONS, ROLES, allows, canReadTenantData, isRole } from "./roles.ts";
 export type { Action, BreakGlassGrant, Role } from "./roles.ts";
 export { DEPROVISION_DEADLINE_MS, SESSION_TTL_MS, membershipActive, sessionExpiryMs, sessionOpen } from "./session.ts";
-export { TokenError, TenantMismatchError, bindTenant, signTestToken, verifyTestToken } from "./token.ts";
-export type { TokenClaims } from "./token.ts";
+export { TokenError, TenantMismatchError, bindTenant, discoverIdentityProvider, verifyIdToken } from "./token.ts";
+export type { IdentityProvider, TokenClaims } from "./token.ts";
