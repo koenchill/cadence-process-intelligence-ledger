@@ -1,7 +1,9 @@
 export {
   IDEMPOTENCY_RETENTION_MS,
   TICKET_OPERATION,
+  acknowledgeAction,
   compensateAction,
+  completeAction,
   decideAction,
   dispatchAction,
   openOutbox,

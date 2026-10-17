@@ -212,6 +212,40 @@ export function compensateAction(
   return { ok: true, ticketId: existing.ticket_id };
 }
 
+/** The caller reports that the external system accepted the ticket. This does not create one. */
+export function acknowledgeAction(
+  db: DatabaseSync,
+  input: { tenantId: string; idempotencyKey: string },
+): { ok: true; ticketId: string } | { ok: false; reason: "not_found" | "not_dispatched" } {
+  const existing = load(db, input.tenantId, input.idempotencyKey);
+  if (!existing) return { ok: false, reason: "not_found" };
+  if ((existing.ticket_state === "acknowledged" || existing.ticket_state === "completed") && existing.ticket_id) {
+    return { ok: true, ticketId: existing.ticket_id };
+  }
+  if (existing.ticket_state !== "dispatched" || !existing.ticket_id) return { ok: false, reason: "not_dispatched" };
+  db.prepare(
+    `UPDATE actions SET ticket_state = 'acknowledged'
+     WHERE tenant_id = ? AND operation = ? AND idempotency_key = ? AND ticket_state = 'dispatched'`,
+  ).run(input.tenantId, TICKET_OPERATION, input.idempotencyKey);
+  return { ok: true, ticketId: existing.ticket_id };
+}
+
+/** Completion follows acknowledgement. This does not create a ticket. */
+export function completeAction(
+  db: DatabaseSync,
+  input: { tenantId: string; idempotencyKey: string },
+): { ok: true; ticketId: string } | { ok: false; reason: "not_found" | "not_acknowledged" } {
+  const existing = load(db, input.tenantId, input.idempotencyKey);
+  if (!existing) return { ok: false, reason: "not_found" };
+  if (existing.ticket_state === "completed" && existing.ticket_id) return { ok: true, ticketId: existing.ticket_id };
+  if (existing.ticket_state !== "acknowledged" || !existing.ticket_id) return { ok: false, reason: "not_acknowledged" };
+  db.prepare(
+    `UPDATE actions SET ticket_state = 'completed'
+     WHERE tenant_id = ? AND operation = ? AND idempotency_key = ? AND ticket_state = 'acknowledged'`,
+  ).run(input.tenantId, TICKET_OPERATION, input.idempotencyKey);
+  return { ok: true, ticketId: existing.ticket_id };
+}
+
 function validateBody(body: ActionBody, tenantId: string, idempotencyKey: string): boolean {
   if (tenantId.trim() === "" || idempotencyKey.trim() === "" || body.scenarioId.trim() === "") return true;
   if (body.context.trim() === "" || body.context.length > MAX_CONTEXT) return true;
