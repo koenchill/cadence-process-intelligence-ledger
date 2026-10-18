@@ -12,6 +12,8 @@ export { compareCanonical, POSTGRES_RLS_SQL, readCanonical, RLS_TABLES } from ".
 export type { CanonicalRecord } from "./canonical.ts";
 export { ANALYSIS_EXPAND, REALIZATION_EXPAND, applyMigration, appliedMigrations, codeRollback } from "./migrate.ts";
 export type { Migration, MigrationPhase, RollbackRecord } from "./migrate.ts";
+export { SERIALIZATION_ATTEMPTS, admitWork, serializationAttempt } from "./transaction.ts";
+export type { WorkKind } from "./transaction.ts";
 export { listRealizations, recordRealization } from "./realizations.ts";
 export type { RealizationResult } from "./realizations.ts";
 export { authorize, disableMember, grantRole, openSession } from "./access.ts";
