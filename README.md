@@ -20,6 +20,64 @@ The claim is written back to the system of record, or published, before anyone h
 
 Work crosses four boundaries, in order. Each one consumes the previous result and does not rewrite it.
 
+```mermaid
+flowchart TB
+  LOG["Event log<br/>case · activity · interval"]
+
+  subgraph B1["1 · Ingestion"]
+    direction LR
+    CHECK["Window, timezone,<br/>and interval checks"]
+    ORDER["Source-version order<br/>correction or duplicate"]
+    CHECK --> ORDER
+  end
+
+  subgraph B2["2 · Deterministic analytics"]
+    direction LR
+    CAL["Stated calendar<br/>closed cases only"]
+    BASE["Baseline<br/>cycle, wait, rework, variants"]
+    SCENE["Per-case scenario<br/>adoption and critical path"]
+    CAL --> BASE --> SCENE
+  end
+
+  subgraph B3["3 · Reviewed scenarios"]
+    direction LR
+    ONE["One decision<br/>reviewer is not the proposer"]
+    DIGEST["Canonical digest<br/>engine version and salt"]
+    ONE --> DIGEST
+  end
+
+  subgraph B4["4 · Checked outcomes"]
+    direction LR
+    TICKET["One ticket<br/>same id on retry"]
+    VERIFY["Allowlisted contract<br/>digest check, read only"]
+  end
+
+  NEXT["Later dataset"]
+  REAL["Realization<br/>two windows inside the agreed band"]
+
+  LOG --> CHECK
+  ORDER --> CAL
+  SCENE --> ONE
+  DIGEST --> TICKET
+  DIGEST --> VERIFY
+  SCENE --> REAL
+  NEXT --> REAL
+
+  classDef ingest fill:#e7f0fa,stroke:#24598a,color:#16324d
+  classDef math fill:#e6f5ee,stroke:#1f6b45,color:#143628
+  classDef review fill:#f8f3e6,stroke:#8a6230,color:#3e2e14
+  classDef out fill:#f8eaf0,stroke:#8a3a58,color:#3e1826
+  classDef plain fill:#f7f7f5,stroke:#5c6570,color:#1f2428
+
+  class CHECK,ORDER ingest
+  class CAL,BASE,SCENE math
+  class ONE,DIGEST review
+  class TICKET,VERIFY out
+  class LOG,NEXT,REAL plain
+```
+
+The ticket is a ServiceNow change-request shape, and the contract check reads an allowlisted bytecode hash. No ServiceNow instance is connected, and no contract is deployed. Source records stay in the tenant store. Only the digest is offered to the verifier.
+
 **Ingestion.** A tenant supplies cases, activities, and time intervals. The import rejects a malformed interval, a missing timezone, and an event outside the declared window, and it counts each reason. Events are ordered by source version. A newer version is a correction. An older version that arrives later is a duplicate and does not replace the stored row. Another tenant's rows are not readable.
 
 **Deterministic analytics.** Closed cases produce a baseline: cycle time, waiting, rework, and variants, on a stated calendar. The calendar is either around the clock or business hours with a timezone, working days, and holidays. A scenario then recomputes each closed case under a stated adoption share and a critical-path reduction. The engine version is stamped on the result. Cash and full-time-equivalent savings stay unset. There is no model call on this path.
