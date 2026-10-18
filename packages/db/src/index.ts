@@ -1,4 +1,6 @@
 export { recordAttestationCheck, listAttestationChecks } from "./attestations.ts";
+export { DELETED_DATA_BACKUP_NOTICE, exportDatabaseFile, restoreDatabase } from "./backup.ts";
+export type { EncryptedBackup, RestoreResult } from "./backup.ts";
 export type { AttestationCheck } from "./attestations.ts";
 export { createCommitment, getCommitment } from "./commitments.ts";
 export type { CreateCommitmentInput, CreateCommitmentResult, StoredCommitment } from "./commitments.ts";
