@@ -11,6 +11,7 @@ const key = Buffer.alloc(32, 4);
 
 function dataset(): CreateDatasetInput {
   return {
+    tenantId: "tenant-a",
     ownerId: "owner-a",
     actorId: "owner-a",
     name: "Vendor approval",
@@ -32,6 +33,7 @@ test("a commitment keeps its salt and digest after the dataset is deleted", () =
   assert.equal(created.ok, true);
   if (!created.ok) return;
   const committed = createCommitment(db, {
+    tenantId: "tenant-a",
     ownerId: "owner-a",
     actorId: "owner-a",
     scenarioId: "scenario-1",
@@ -53,6 +55,7 @@ test("a commitment keeps its salt and digest after the dataset is deleted", () =
   assert.equal(committed.ok, true);
   if (!committed.ok) return;
   assert.equal(createCommitment(db, {
+    tenantId: "tenant-a",
     ownerId: "owner-a",
     actorId: "owner-a",
     scenarioId: "scenario-1",
@@ -70,9 +73,9 @@ test("a commitment keeps its salt and digest after the dataset is deleted", () =
     key,
     createdAt: "2026-02-01T00:00:00.000Z",
   }).ok, false);
-  assert.equal(getCommitment(db, "owner-b", "scenario-1", key), null);
-  assert.equal(store.delete("owner-a", created.dataset.id, "owner-a", "2026-02-02T00:00:00.000Z").ok, true);
-  const kept = getCommitment(db, "owner-a", "scenario-1", key);
+  assert.equal(getCommitment(db, "tenant-b", "owner-a", "scenario-1", key), null);
+  assert.equal(store.delete("tenant-a", "owner-a", created.dataset.id, "owner-a", "2026-02-02T00:00:00.000Z").ok, true);
+  const kept = getCommitment(db, "tenant-a", "owner-a", "scenario-1", key);
   assert.equal(kept?.digest, committed.commitment.digest);
   assert.equal(kept?.saltHex, "22".repeat(32));
   assert.equal(kept?.sourceDeleted, true);

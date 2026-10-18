@@ -7,7 +7,8 @@ const data = workerData as { dbPath: string; name: string };
 const db = openDatabase(data.dbPath);
 const store = createStore(db, { ...LIMITS, maxDatasetsPerOwner: 1 });
 const input: CreateDatasetInput = {
-  ownerId: "owner-a",
+    tenantId: "tenant-a",
+    ownerId: "owner-a",
   actorId: "owner-a",
   name: data.name,
   windowStart: "2026-01-01T00:00:00.000Z",

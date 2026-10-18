@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 
 export type AttestationCheck = {
+  tenantId: string;
   commitmentId: string;
   chainId: number;
   contractAddress: string;
@@ -13,9 +14,10 @@ export type AttestationCheck = {
 export function recordAttestationCheck(db: DatabaseSync, check: AttestationCheck): void {
   db.prepare(
     `INSERT INTO attestation_checks (
-      commitment_id, chain_id, contract_address, block_number, result, reason, checked_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      tenant_id, commitment_id, chain_id, contract_address, block_number, result, reason, checked_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
+    check.tenantId,
     check.commitmentId,
     check.chainId,
     check.contractAddress,
@@ -26,13 +28,14 @@ export function recordAttestationCheck(db: DatabaseSync, check: AttestationCheck
   );
 }
 
-export function listAttestationChecks(db: DatabaseSync, commitmentId: string): AttestationCheck[] {
+export function listAttestationChecks(db: DatabaseSync, tenantId: string, commitmentId: string): AttestationCheck[] {
   const rows = db
     .prepare(
-      `SELECT commitment_id, chain_id, contract_address, block_number, result, reason, checked_at
-       FROM attestation_checks WHERE commitment_id = ? ORDER BY id`,
+      `SELECT tenant_id, commitment_id, chain_id, contract_address, block_number, result, reason, checked_at
+       FROM attestation_checks WHERE tenant_id = ? AND commitment_id = ? ORDER BY id`,
     )
-    .all(commitmentId) as {
+    .all(tenantId, commitmentId) as {
+    tenant_id: string;
     commitment_id: string;
     chain_id: number;
     contract_address: string;
@@ -42,6 +45,7 @@ export function listAttestationChecks(db: DatabaseSync, commitmentId: string): A
     checked_at: string;
   }[];
   return rows.map((row) => ({
+    tenantId: row.tenant_id,
     commitmentId: row.commitment_id,
     chainId: row.chain_id,
     contractAddress: row.contract_address,

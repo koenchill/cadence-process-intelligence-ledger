@@ -11,6 +11,7 @@ test("attestation checks are append-only", () => {
   const db = openDatabase(join(dir, "pilot.sqlite"));
   const commitmentId = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
   recordAttestationCheck(db, {
+    tenantId: "tenant-a",
     commitmentId,
     chainId: 31337,
     contractAddress: "0x1111111111111111111111111111111111111111",
@@ -20,6 +21,7 @@ test("attestation checks are append-only", () => {
     checkedAt: "2026-02-01T00:00:00.000Z",
   });
   recordAttestationCheck(db, {
+    tenantId: "tenant-a",
     commitmentId,
     chainId: 31337,
     contractAddress: "0x1111111111111111111111111111111111111111",
@@ -28,7 +30,7 @@ test("attestation checks are append-only", () => {
     reason: "verified",
     checkedAt: "2026-02-01T00:10:00.000Z",
   });
-  const checks = listAttestationChecks(db, commitmentId);
+  const checks = listAttestationChecks(db, "tenant-a", commitmentId);
   assert.equal(checks.length, 2);
   assert.equal(checks[0]?.reason, "unconfirmed");
   assert.equal(checks[1]?.result, "verified");

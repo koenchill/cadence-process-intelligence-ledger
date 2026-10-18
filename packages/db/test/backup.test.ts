@@ -25,6 +25,7 @@ function event(activity: string): NormalizedEvent {
 
 function input(): CreateDatasetInput {
   return {
+    tenantId: "tenant-a",
     ownerId: "owner-a",
     actorId: "owner-a",
     name: "Vendor approval",
@@ -54,9 +55,9 @@ test("an encrypted export restores the dataset that was deleted afterward", () =
 
   const backup = exportDatabaseFile(source, key, backupId);
   const live = openDatabase(source);
-  const removed = createStore(live).delete("owner-a", created.dataset.id, "owner-a", "2026-02-01T00:00:00.000Z");
+  const removed = createStore(live).delete("tenant-a", "owner-a", created.dataset.id, "owner-a", "2026-02-01T00:00:00.000Z");
   assert.equal(removed.ok, true);
-  assert.equal(createStore(live).get("owner-a", created.dataset.id), null);
+  assert.equal(createStore(live).get("tenant-a", "owner-a", created.dataset.id), null);
   live.close();
 
   const drill = restoreDatabase(backup, key, backupId, restored);
@@ -69,7 +70,7 @@ test("an encrypted export restores the dataset that was deleted afterward", () =
   );
 
   const recovered = openDatabase(restored);
-  const dataset = createStore(recovered).get("owner-a", created.dataset.id);
+  const dataset = createStore(recovered).get("tenant-a", "owner-a", created.dataset.id);
   assert.equal(dataset?.digest, created.dataset.digest);
   assert.deepEqual(dataset?.events, input().events);
   recovered.close();
