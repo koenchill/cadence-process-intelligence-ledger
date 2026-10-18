@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { ENGINE_VERSION, type NormalizedEvent } from "@cadence/domain";
 import { recordAnalysis } from "../src/analyses.ts";
 import { exportDatabaseFile, restoreDatabase } from "../src/backup.ts";
@@ -54,6 +55,23 @@ test("a code rollback does not restore a column a contract migration dropped", (
     appliedMigrations(db).map((row) => row.id),
     ["items.expand", "items.migrate", "items.contract"],
   );
+  db.close();
+});
+
+test("a failed statement leaves no ledger row and no partial table", () => {
+  const drill = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../docs/rollback-drill.md"), "utf8");
+  assert.equal(drill.includes("A failed statement leaves no ledger row and no partial table."), true);
+  const db = new DatabaseSync(join(mkdtempSync(join(tmpdir(), "cadence-partial-")), "pilot.sqlite"));
+  const partial: Migration = {
+    id: "items.partial",
+    phase: "expand",
+    requires: [],
+    sql: "CREATE TABLE partial_items (id TEXT PRIMARY KEY); INSERT INTO missing_table (id) VALUES ('x');",
+  };
+  assert.throws(() => applyMigration(db, partial, 1));
+  assert.deepEqual(appliedMigrations(db), []);
+  const tables = db.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'partial_items'`).all();
+  assert.deepEqual(tables, []);
   db.close();
 });
 
