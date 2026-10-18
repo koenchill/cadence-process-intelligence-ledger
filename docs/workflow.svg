@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="900" viewBox="0 0 980 900" role="img" aria-labelledby="title desc">
+  <title id="title">Cadence workflow</title>
+  <desc id="desc">An event log passes through ingestion, deterministic analytics, and one review. The digest then supports one ticket and a read-only contract check. A later dataset is compared with the approved scenario.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 Z" fill="#5c6570"/>
+    </marker>
+  </defs>
+  <style>
+    .band { stroke-width: 1.5; }
+    .box { stroke-width: 1.5; }
+    .label { font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; font-weight: 650; }
+    .text { font-family: "Segoe UI", system-ui, sans-serif; font-size: 14px; font-weight: 600; }
+    .sub { font-family: "Segoe UI", system-ui, sans-serif; font-size: 12px; }
+  </style>
+
+  <rect x="330" y="16" width="300" height="64" rx="12" fill="#f7f7f5" stroke="#5c6570" class="box"/>
+  <text class="text" fill="#1f2428" x="480" y="42" text-anchor="middle">Event log</text>
+  <text class="sub" fill="#1f2428" x="480" y="62" text-anchor="middle">case ù activity ù interval</text>
+  <line x1="480" y1="80" x2="480" y2="112" stroke="#5c6570" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect class="band" x="40" y="120" width="880" height="128" rx="16" fill="#f4f8fc" stroke="#24598a"/>
+  <text class="label" fill="#24598a" x="64" y="146">1 ù Ingestion</text>
+  <rect class="box" x="150" y="164" width="280" height="60" rx="12" fill="#e7f0fa" stroke="#24598a"/>
+  <text class="text" fill="#16324d" x="290" y="188" text-anchor="middle">Window, timezone,</text>
+  <text class="text" fill="#16324d" x="290" y="208" text-anchor="middle">and interval checks</text>
+  <line x1="430" y1="194" x2="498" y2="194" stroke="#5c6570" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect class="box" x="506" y="164" width="320" height="60" rx="12" fill="#e7f0fa" stroke="#24598a"/>
+  <text class="text" fill="#16324d" x="666" y="188" text-anchor="middle">Source-version order</text>
+  <text class="sub" fill="#16324d" x="666" y="208" text-anchor="middle">correction or duplicate</text>
+  <line x1="480" y1="248" x2="480" y2="280" stroke="#5c6570" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect class="band" x="40" y="288" width="880" height="128" rx="16" fill="#f3faf6" stroke="#1f6b45"/>
+  <text class="label" fill="#1f6b45" x="64" y="314">2 ù Deterministic analytics</text>
+  <rect class="box" x="64" y="332" width="230" height="60" rx="12" fill="#e6f5ee" stroke="#1f6b45"/>
+  <text class="text" fill="#143628" x="179" y="356" text-anchor="middle">Stated calendar</text>
+  <text class="sub" fill="#143628" x="179" y="376" text-anchor="middle">closed cases only</text>
+  <line x1="294" y1="362" x2="332" y2="362" stroke="#5c6570" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect class="box" x="340" y="332" width="250" height="60" rx="12" fill="#e6f5ee" stroke="#1f6b45"/>
+  <text class="text" fill="#143628" x="465" y="356" text-anchor="middle">Baseline</text>
+  <text class="sub" fill="#143628" x="465" y="376" text-anchor="middle">cycle, wait, rework, variants</text>
+  <line x1="590" y1="362" x2="628" y2="362" stroke="#5c6570" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect class="box" x="636" y="332" width="260" height="60" rx="12" fill="#e6f5ee" stroke="#1f6b45"/>
+  <text class="text" fill="#143628" x="766" y="356" text-anchor="middle">Per-case scenario</text>
+  <text class="sub" fill="#143628" x="766" y="376" text-anchor="middle">adoption and critical path</text>
+  <line x1="480" y1="416" x2="480" y2="448" stroke="#5c6570" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect class="band" x="40" y="456" width="880" height="128" rx="16" fill="#fbf8f1" stroke="#8a6230"/>
+  <text class="label" fill="#8a6230" x="64" y="482">3 ù Reviewed scenarios</text>
+  <rect class="box" x="110" y="500" width="320" height="60" rx="12" fill="#f8f3e6" stroke="#8a6230"/>
+  <text class="text" fill="#3e2e14" x="270" y="524" text-anchor="middle">One decision</text>
+  <text class="sub" fill="#3e2e14" x="270" y="544" text-anchor="middle">reviewer is not the proposer</text>
+  <line x1="430" y1="530" x2="498" y2="530" stroke="#5c6570" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect class="box" x="506" y="500" width="320" height="60" rx="12" fill="#f8f3e6" stroke="#8a6230"/>
+  <text class="text" fill="#3e2e14" x="666" y="524" text-anchor="middle">Canonical digest</text>
+  <text class="sub" fill="#3e2e14" x="666" y="544" text-anchor="middle">engine version and salt</text>
+  <line x1="270" y1="560" x2="250" y2="678" stroke="#5c6570" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="666" y1="560" x2="710" y2="678" stroke="#5c6570" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect class="band" x="40" y="640" width="880" height="112" rx="16" fill="#fdf6f8" stroke="#8a3a58"/>
+  <text class="label" fill="#8a3a58" x="64" y="666">4 ù Checked outcomes</text>
+  <rect class="box" x="110" y="678" width="280" height="54" rx="12" fill="#f8eaf0" stroke="#8a3a58"/>
+  <text class="text" fill="#3e1826" x="250" y="700" text-anchor="middle">One ticket</text>
+  <text class="sub" fill="#3e1826" x="250" y="718" text-anchor="middle">same id on retry</text>
+  <rect class="box" x="570" y="678" width="280" height="54" rx="12" fill="#f8eaf0" stroke="#8a3a58"/>
+  <text class="text" fill="#3e1826" x="710" y="700" text-anchor="middle">Allowlisted contract</text>
+  <text class="sub" fill="#3e1826" x="710" y="718" text-anchor="middle">digest check, read only</text>
+
+  <rect class="box" x="64" y="784" width="220" height="64" rx="12" fill="#f7f7f5" stroke="#5c6570"/>
+  <text class="text" fill="#1f2428" x="174" y="812" text-anchor="middle">Later dataset</text>
+  <text class="sub" fill="#1f2428" x="174" y="832" text-anchor="middle">closed cases, same engine</text>
+  <line x1="284" y1="816" x2="352" y2="816" stroke="#5c6570" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M 896 362 H 948 V 816 H 768" fill="none" stroke="#5c6570" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect class="box" x="360" y="784" width="400" height="64" rx="12" fill="#f7f7f5" stroke="#5c6570"/>
+  <text class="text" fill="#1f2428" x="560" y="812" text-anchor="middle">Realization</text>
+  <text class="sub" fill="#1f2428" x="560" y="832" text-anchor="middle">two windows inside the agreed band</text>
+</svg>

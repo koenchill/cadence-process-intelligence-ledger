@@ -20,6 +20,12 @@ The claim is written back to the system of record, or published, before anyone h
 
 Work crosses four boundaries, in order. Each one consumes the previous result and does not rewrite it.
 
+## Topology
+
+![Cadence workflow. An event log passes through ingestion, deterministic analytics, and one review. The digest then supports one ticket and a read-only contract check. A later dataset is compared with the approved scenario.](docs/workflow.svg)
+
+The ticket is a ServiceNow change-request shape, and the contract check reads an allowlisted bytecode hash. No ServiceNow instance is connected, and no contract is deployed. Source records stay in the tenant store. Only the digest is offered to the verifier. The approved scenario and a later dataset meet in the realization step.
+
 **Ingestion.** A tenant supplies cases, activities, and time intervals. The import rejects a malformed interval, a missing timezone, and an event outside the declared window, and it counts each reason. Events are ordered by source version. A newer version is a correction. An older version that arrives later is a duplicate and does not replace the stored row. Another tenant's rows are not readable.
 
 **Deterministic analytics.** Closed cases produce a baseline: cycle time, waiting, rework, and variants, on a stated calendar. The calendar is either around the clock or business hours with a timezone, working days, and holidays. A scenario then recomputes each closed case under a stated adoption share and a critical-path reduction. The engine version is stamped on the result. Cash and full-time-equivalent savings stay unset. There is no model call on this path.
@@ -62,7 +68,10 @@ Simulation, document extraction, and resource calendars stay deferred until a re
 ```bash
 npm ci
 npm test
+npm run walkthrough
 npm run typecheck
 ```
 
-`npm test` runs every `*.test.ts` file under `packages` and `apps` with Node's test runner. Continuous integration on `main` and `dev` also runs the production dependency gate, the secret scan, and a CycloneDX SBOM before the tests.
+`npm test` runs every `*.test.ts` file under `packages` and `apps`, then the walkthrough. `npm run walkthrough` runs that path by itself. It imports one small event log, rejects a blank case id, computes the baseline and the per-case scenario, denies a self-review, freezes an evidence digest, opens one ticket and returns the same id on retry, and compares two later windows. It prints those counts and exits non-zero if a step fails. It does not start a server or call ServiceNow.
+
+Continuous integration on `main` and `dev` also runs the production dependency gate, the secret scan, and a CycloneDX SBOM before the tests.
