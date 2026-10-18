@@ -24,6 +24,8 @@ test("the contract audit finds no upgrade path and the production network is OP 
     "No contract is deployed.",
     "A tenant must opt in before a digest is checked.",
     "A replayed receipt and a revoked signer stay unverified.",
+    "The pinned runtime bytecode hash is computed from LF source.",
+    "A Windows checkout does not change that hash.",
   ]) {
     assert.equal(adr.includes(phrase), true, phrase);
   }
