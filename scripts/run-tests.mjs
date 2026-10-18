@@ -23,4 +23,9 @@ const result = spawnSync(
   ["--experimental-strip-types", "--test", ...files],
   { stdio: "inherit" },
 );
-process.exit(result.status ?? 1);
+if ((result.status ?? 1) !== 0) process.exit(result.status ?? 1);
+
+const walkthrough = spawnSync(process.execPath, ["--experimental-strip-types", "scripts/walkthrough.ts"], {
+  stdio: "inherit",
+});
+process.exit(walkthrough.status ?? 1);

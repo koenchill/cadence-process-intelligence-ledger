@@ -12,6 +12,7 @@
   ],
   "scripts": {
     "test": "node scripts/run-tests.mjs",
+    "walkthrough": "node --experimental-strip-types scripts/walkthrough.ts",
     "typecheck": "tsc -p packages/domain/tsconfig.json --noEmit && tsc -p packages/evidence/tsconfig.json --noEmit && tsc -p packages/chain/tsconfig.json --noEmit && tsc -p packages/connector/tsconfig.json --noEmit && tsc -p packages/db/tsconfig.json --noEmit && tsc -p packages/auth/tsconfig.json --noEmit && tsc -p packages/jobs/tsconfig.json --noEmit && tsc -p packages/ops/tsconfig.json --noEmit && tsc -p packages/outbox/tsconfig.json --noEmit && tsc -p apps/pilot/tsconfig.json --noEmit"
   },
   "devDependencies": {

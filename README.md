@@ -68,7 +68,10 @@ Simulation, document extraction, and resource calendars stay deferred until a re
 ```bash
 npm ci
 npm test
+npm run walkthrough
 npm run typecheck
 ```
 
-`npm test` runs every `*.test.ts` file under `packages` and `apps` with Node's test runner. Continuous integration on `main` and `dev` also runs the production dependency gate, the secret scan, and a CycloneDX SBOM before the tests.
+`npm test` runs every `*.test.ts` file under `packages` and `apps`, then the walkthrough. `npm run walkthrough` runs that path by itself. It imports one small event log, rejects a blank case id, computes the baseline and the per-case scenario, denies a self-review, freezes an evidence digest, opens one ticket and returns the same id on retry, and compares two later windows. It prints those counts and exits non-zero if a step fails. It does not start a server or call ServiceNow.
+
+Continuous integration on `main` and `dev` also runs the production dependency gate, the secret scan, and a CycloneDX SBOM before the tests.
