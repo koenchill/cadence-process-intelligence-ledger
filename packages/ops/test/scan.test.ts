@@ -16,6 +16,9 @@ test("a production high finding fails and a ganache finding does not", () => {
   assert.equal(adr.includes("No container image is scanned."), true);
   assert.equal(adr.includes("The security contact is unset."), true);
   assert.equal(adr.includes("No patch clock is running."), true);
+  assert.equal(adr.includes("The root package version is 0.0.0."), true);
+  assert.equal(adr.includes("A missing version is a range, and the SBOM rejects a range."), true);
+  assert.equal(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version, "0.0.0");
   assert.equal(ci.includes("node --experimental-strip-types scripts/audit-production.ts"), true);
   assert.equal(ci.includes("node --experimental-strip-types scripts/scan-secrets.ts"), true);
   assert.equal(ci.includes("npm sbom --sbom-format cyclonedx"), true);
