@@ -19,6 +19,23 @@ export type LoadMeasurement = {
   computeMs: number;
 };
 
+/** A count that matches the assumption still leaves the workload unexecuted. */
+export function matchesPlanningWorkload(input: {
+  eventsPerDataset: number;
+  concurrentAnalyses: number;
+  simultaneousUsers: number;
+  queueMs: number;
+  computeMs: number;
+}): { matches: boolean; executed: false } {
+  const counts =
+    input.eventsPerDataset === PLANNING_WORKLOAD.eventsPerDataset &&
+    input.concurrentAnalyses === PLANNING_WORKLOAD.concurrentAnalyses &&
+    input.simultaneousUsers === PLANNING_WORKLOAD.simultaneousUsers;
+  const timings =
+    Number.isFinite(input.queueMs) && input.queueMs >= 0 && Number.isFinite(input.computeMs) && input.computeMs >= 0;
+  return { matches: counts && timings, executed: false };
+}
+
 /** Queue delay and compute are timed apart. Chain confirmation is not included. */
 export function measureSeparately(steps: { queue: () => void; compute: () => void }): LoadMeasurement {
   const queueStarted = performance.now();
