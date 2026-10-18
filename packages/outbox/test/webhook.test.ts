@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { WEBHOOK, signWebhook, verifyWebhook, type WebhookKey } from "../src/index.ts";
+
+const current: WebhookKey = { id: "wh-current", secret: Buffer.alloc(32, 1), status: "current" };
+const previous: WebhookKey = { id: "wh-previous", secret: Buffer.alloc(32, 2), status: "previous" };
+const retired: WebhookKey = { id: "wh-retired", secret: Buffer.alloc(32, 3), status: "retired" };
+const allowlist = ["https://hooks.example/cadence"];
+
+test("a webhook signature accepts a rotated key and rejects a replay, a skew, and an unlisted destination", () => {
+  const adr = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../docs/adr/0011-webhook.md"), "utf8");
+  const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../src/webhook.ts"), "utf8");
+  assert.equal(adr.includes("A webhook is signed with a timestamp and an event id."), true);
+  assert.equal(adr.includes("A previous key still verifies, and a retired key does not."), true);
+  assert.equal(adr.includes("A seen event id is a replay."), true);
+  assert.equal(adr.includes("A lost delivery retries the same event id."), true);
+  assert.equal(adr.includes("The destination must be on the allowlist."), true);
+  assert.equal(adr.includes("This check does not fetch the destination."), true);
+  assert.equal(source.includes("fetch("), false);
+  assert.equal(WEBHOOK.maxSkewMs, 5 * 60 * 1000);
+  const signed = signWebhook({ eventId: "evt-1", atMs: 1_000, body: "{\"scenarioId\":\"s-1\"}", key: previous });
+  const keys = [current, previous, retired];
+  const lost = verifyWebhook({ ...signed, nowMs: 1_000, body: "{\"scenarioId\":\"s-1\"}", keys, seenEventIds: [], destination: allowlist[0]!, allowlist });
+  assert.equal(lost.ok, true);
+  const replay = verifyWebhook({ ...signed, nowMs: 1_000, body: "{\"scenarioId\":\"s-1\"}", keys, seenEventIds: ["evt-1"], destination: allowlist[0]!, allowlist });
+  assert.deepEqual(replay, { ok: false, reason: "replayed" });
+  const expired = verifyWebhook({ ...signed, nowMs: 1_000 + WEBHOOK.maxSkewMs + 1, body: "{\"scenarioId\":\"s-1\"}", keys, seenEventIds: [], destination: allowlist[0]!, allowlist });
+  assert.deepEqual(expired, { ok: false, reason: "expired" });
+  const unlisted = verifyWebhook({ ...signed, nowMs: 1_000, body: "{\"scenarioId\":\"s-1\"}", keys, seenEventIds: [], destination: "https://evil.example/hook", allowlist });
+  assert.deepEqual(unlisted, { ok: false, reason: "destination" });
+  const wrongKey = verifyWebhook({ ...signed, keyId: current.id, nowMs: 1_000, body: "{\"scenarioId\":\"s-1\"}", keys, seenEventIds: [], destination: allowlist[0]!, allowlist });
+  assert.deepEqual(wrongKey, { ok: false, reason: "bad_signature" });
+  assert.throws(() => signWebhook({ eventId: "evt-2", atMs: 1_000, body: "{}", key: retired }));
+  const retiredSigned = signWebhook({ eventId: "evt-2", atMs: 1_000, body: "{}", key: { ...retired, status: "current" } });
+  const retiredCheck = verifyWebhook({ ...retiredSigned, keyId: retired.id, nowMs: 1_000, body: "{}", keys, seenEventIds: [], destination: allowlist[0]!, allowlist });
+  assert.deepEqual(retiredCheck, { ok: false, reason: "retired_key" });
+});
