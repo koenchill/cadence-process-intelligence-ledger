@@ -18,7 +18,10 @@ let cached: CompiledContract | null = null;
 
 export function compileProcessEvidence(): CompiledContract {
   if (cached) return cached;
-  const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "ProcessEvidence.sol"), "utf8");
+  const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "ProcessEvidence.sol"), "utf8").replaceAll(
+    "\r\n",
+    "\n",
+  );
   const compiled = JSON.parse(
     solc.compile(
       JSON.stringify({
