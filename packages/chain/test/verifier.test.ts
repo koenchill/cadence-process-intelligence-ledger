@@ -14,8 +14,8 @@ const CODE_HASH = keccak256(CODE);
 const registeredTopic = keccak256(stringToBytes(REGISTERED_EVENT));
 const decidedTopic = keccak256(stringToBytes(DECIDED_EVENT));
 
-/** Pinned after compiling ProcessEvidence with solc 0.8.28, optimizer off, cancun. */
-export const EXPECTED_RUNTIME_CODE_HASH: Hex = "0xa9d49037d2b3eb566e586c4f3e7738088b4729389e416d70c2e5727cc9b36049";
+/** Pinned after compiling ProcessEvidence with solc 0.8.28, optimizer off, cancun, and LF source. */
+export const EXPECTED_RUNTIME_CODE_HASH: Hex = "0x92af832ffe6b5e74d081e4cf7e4452ad9ff88250fff7570a0639087ce72cf0f1";
 
 test("runtime bytecode hash stays pinned for solc 0.8.28", () => {
   assert.equal(compileProcessEvidence().runtimeCodeHash, EXPECTED_RUNTIME_CODE_HASH);

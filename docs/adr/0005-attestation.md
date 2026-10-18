@@ -21,3 +21,5 @@ A tenant must opt in before a digest is checked. Without that opt-in the verifie
 A replayed receipt and a revoked signer stay unverified. So do a wrong chain, an unlisted contract, a bytecode mismatch, a bad digest, and a rejected decision.
 
 The contract audit of `ProcessEvidence` records one registration event, one decision event, immutable proposer and reviewer roles, no upgrade path, a proposer distinct from the reviewer, and a commitment id derived from the workspace and the scenario. A decision cannot be reversed.
+
+The pinned runtime bytecode hash is computed from LF source. A Windows checkout does not change that hash.
