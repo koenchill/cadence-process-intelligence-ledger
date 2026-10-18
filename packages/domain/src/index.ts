@@ -6,6 +6,27 @@ export { assertCalendar, elapsedMs, InvalidCalendarError } from "./calendar.ts";
 export { kaplanMeier } from "./kaplan-meier.ts";
 export type { SurvivalObservation, SurvivalPoint } from "./kaplan-meier.ts";
 export { median, percentile } from "./percentile.ts";
+export {
+  FINDINGS,
+  PUBLISHED_SAMPLE_REFERENCE,
+  assertErrorBand,
+  completionRate,
+  confirmationShare,
+  constraintCandidates,
+  predictionError,
+  reworkIncidence,
+  variantsAndEdges,
+  withinAgreedBand,
+} from "./overview.ts";
+export type {
+  ConstraintCandidate,
+  EdgeCount,
+  ErrorBand,
+  Finding,
+  MetricTriple,
+  ReworkReport,
+  VariantCount,
+} from "./overview.ts";
 export { buildScenario } from "./scenario.ts";
 export type { DistributionSummary, ModeledCase, ScenarioParameters, ScenarioResult } from "./scenario.ts";
 export { addCivilDays, parseInstant, zonedCivilToUtc, zonedParts } from "./time.ts";

@@ -9,3 +9,14 @@ export { LIMITS } from "./limits.ts";
 export type { StoreLimits } from "./limits.ts";
 export { openDatabase, createStore } from "./store.ts";
 export type { CreateDatasetInput, CreateDatasetResult, DeleteDatasetResult, StoredDataset, Tombstone } from "./store.ts";
+export {
+  agreeErrorBand,
+  getBaselineSignoff,
+  latestErrorBand,
+  listCandidateFindings,
+  listExpectedRepeats,
+  recordBaselineSignoff,
+  recordCandidateFinding,
+  replaceExpectedRepeats,
+} from "./signoff.ts";
+export type { BaselineSignoff, CandidateFinding, ExpectedRepeatResult, FindingResult, SignoffResult } from "./signoff.ts";
