@@ -5,6 +5,8 @@ export type { CircuitState, CircuitStatus } from "./circuit.ts";
 export { CASE_KEY_HASH, hashCaseKey } from "./case-key.ts";
 export { hashCurrentCaseKey, rotateCaseKey } from "./rotation.ts";
 export type { CaseKeyVersion } from "./rotation.ts";
+export { SECRET_USE, useSecret } from "./secret.ts";
+export type { SecretReference } from "./secret.ts";
 export { decidePublication, ingestChanges } from "./ingest.ts";
 export type { CanonicalEvent, DriftAlert, DriftKind, IngestResult, PriorEvent, QuarantineItem, StateChange } from "./ingest.ts";
 export {
