@@ -109,6 +109,42 @@ test("overlap deduplicates a stored version and counts a newer version as a corr
   assert.equal(correction.cursorPosition, "2026-01-02T00:30:00.000Z");
 });
 
+test("an older version that arrives after a newer one does not replace it", () => {
+  const adr = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../docs/adr/0002-connector.md"), "utf8");
+  assert.equal(adr.includes("Events are ordered by source version before they are counted."), true);
+  assert.equal(adr.includes("An older version that arrives after a stored newer version is a duplicate."), true);
+  const newerFirst = { ...start("evt-1", "2026-01-02T00:00:00.000Z"), sourceVersion: 2 };
+  const older = start("evt-1", "2026-01-02T00:00:00.000Z");
+  const ordered = ingestChanges(run([newerFirst, complete("evt-2", "2026-01-02T02:00:00.000Z"), older]));
+  assert.equal(ordered.accepted, 2);
+  assert.equal(ordered.correction, 1);
+  assert.equal(ordered.duplicate, 0);
+  assert.deepEqual(
+    ordered.events.map((event) => [event.sourceEventId, event.sourceVersion]),
+    [
+      ["evt-1", 1],
+      ["evt-1", 2],
+      ["evt-2", 1],
+    ],
+  );
+  const prior = [
+    {
+      sourceEventId: "evt-1",
+      sourceVersion: 2,
+      caseKey: hashCaseKey(key, rawCaseKey),
+      activity: "Fulfill",
+      lifecycle: "start" as const,
+      occurredAt: "2026-01-02T00:00:00.000Z",
+    },
+  ];
+  const late = ingestChanges({ ...run([older]), prior });
+  assert.equal(late.duplicate, 1);
+  assert.equal(late.accepted, 0);
+  assert.equal(late.correction, 0);
+  assert.equal(late.events.length, 0);
+  assert.equal(prior[0]?.sourceVersion, 2);
+});
+
 test("a renamed field is one alert, and retries stop after five attempts", () => {
   const mapping: Mapping = {
     ...SERVICENOW_REQUEST_V1,
