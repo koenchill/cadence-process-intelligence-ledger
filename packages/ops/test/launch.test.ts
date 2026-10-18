@@ -6,11 +6,15 @@ import { fileURLToPath } from "node:url";
 import {
   ALERTS,
   ASSURANCE,
+  PEN_TEST_SCOPE,
   PLANNING_WORKLOAD,
   PROPOSED_SLOS,
   QUESTIONNAIRE,
+  SOC2_CONTROLS,
+  SOC2_OBSERVATION,
   alertDrill,
   auditRecord,
+  matchesPlanningWorkload,
   mayDelete,
   measureSeparately,
   overBudget,
@@ -22,8 +26,13 @@ test("queue time and compute time are measured apart, and the planning workload 
   const adr = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../docs/adr/0006-launch.md"), "utf8");
   for (const phrase of [
     "The planning workload was not executed.",
+    "A matching count does not mark the planning workload executed.",
     "No penetration test has been performed.",
+    "The penetration test scope is named.",
+    "No penetration test report is stored.",
     "No SOC 2 Type I report has been issued.",
+    "The SOC 2 control set is named in code.",
+    "No observation period has started.",
     "Cost figures are estimates, not an invoice.",
   ]) {
     assert.equal(adr.includes(phrase), true, phrase);
@@ -33,6 +42,26 @@ test("queue time and compute time are measured apart, and the planning workload 
   assert.equal(PLANNING_WORKLOAD.simultaneousUsers, 50);
   assert.equal(PLANNING_WORKLOAD.executed, false);
   assert.equal(PROPOSED_SLOS.observed, false);
+  const shaped = matchesPlanningWorkload({
+    eventsPerDataset: 1_000_000,
+    concurrentAnalyses: 10,
+    simultaneousUsers: 50,
+    queueMs: 1,
+    computeMs: 2,
+  });
+  assert.equal(shaped.matches, true);
+  assert.equal(shaped.executed, false);
+  assert.equal(PLANNING_WORKLOAD.executed, false);
+  assert.equal(
+    matchesPlanningWorkload({
+      eventsPerDataset: 1,
+      concurrentAnalyses: 10,
+      simultaneousUsers: 50,
+      queueMs: 1,
+      computeMs: 2,
+    }).matches,
+    false,
+  );
   const order: string[] = [];
   const measured = measureSeparately({
     queue() {
@@ -89,4 +118,8 @@ test("the audit line drops event content and an alert does not block a finished 
   assert.equal(ASSURANCE.securityContact, "unset");
   assert.equal(QUESTIONNAIRE.find((item) => item.control === "pen_test")?.evidence, "not_performed");
   assert.equal(QUESTIONNAIRE.find((item) => item.control === "soc2_type_i")?.evidence, "not_issued");
+  assert.equal(PEN_TEST_SCOPE.length, 7);
+  assert.equal(PEN_TEST_SCOPE.includes("digest_replay"), true);
+  assert.equal(SOC2_CONTROLS.every((control) => control.collected === false), true);
+  assert.equal(SOC2_OBSERVATION.started, false);
 });
