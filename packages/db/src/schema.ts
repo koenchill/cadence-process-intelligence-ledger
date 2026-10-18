@@ -57,4 +57,15 @@ CREATE TABLE IF NOT EXISTS commitments (
   UNIQUE (owner_id, scenario_id)
 );
 CREATE INDEX IF NOT EXISTS commitments_dataset_idx ON commitments (owner_id, dataset_id);
+
+CREATE TABLE IF NOT EXISTS attestation_checks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  commitment_id TEXT NOT NULL,
+  chain_id INTEGER NOT NULL,
+  contract_address TEXT NOT NULL,
+  block_number INTEGER NOT NULL,
+  result TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  checked_at TEXT NOT NULL
+);
 `;
